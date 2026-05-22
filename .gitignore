@@ -1,0 +1,18 @@
+# Python compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# PyInstaller / Executable builds
+build/
+dist/
+*.spec
+
+# Local Environment / DS_Store
+.DS_Store
+.venv/
+venv/
+ENV/
+
+# Exported files / CSVs
+high_performers_*.csv

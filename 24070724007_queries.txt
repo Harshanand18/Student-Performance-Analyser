@@ -1,0 +1,61 @@
+SQL QUERIES USED IN STUDENT PERFORMANCE ANALYZER (SPA)
+
+-- Retrieve a user record by username to authenticate logins
+SELECT id, username, password_hash, role, is_active FROM users WHERE username = %s;
+
+-- Retrieve a student's internal ID associated with a user account
+SELECT id FROM students WHERE user_id = %s;
+
+-- Log actions to the audit log trail
+INSERT INTO audit_log (user_id, action, details) VALUES (%s, %s, %s);
+
+-- Create a new system user
+INSERT INTO users (username, password_hash, role, is_active) VALUES (%s, %s, %s, %s);
+
+-- Create a student profile linked to a user account
+INSERT INTO students (name, department, marks, user_id) VALUES (%s, %s, %s, %s);
+
+-- Fetch all student records for tabular display
+SELECT id, name, department, marks, user_id, enrolled_at FROM students;
+
+-- Search for students by department in a case-insensitive manner
+SELECT id, name, department, marks, user_id, enrolled_at FROM students WHERE LOWER(department) = LOWER(%s);
+
+-- Retrieve a single student's record using their associated user ID
+SELECT id, name, department, marks, user_id, enrolled_at FROM students WHERE user_id = %s;
+
+-- Update the marks and department of an existing student by ID
+UPDATE students SET marks = %s, department = %s WHERE id = %s;
+
+-- Delete a student record from the database by ID
+DELETE FROM students WHERE id = %s;
+
+-- Fetch dashboard metrics (total count, average, highest, and lowest marks)
+SELECT COUNT(*), AVG(marks), MAX(marks), MIN(marks) FROM students;
+
+-- Get count of students falling under each letter grade category
+SELECT CASE WHEN marks >= 90 THEN 'A' WHEN marks >= 75 THEN 'B' WHEN marks >= 60 THEN 'C' WHEN marks >= 40 THEN 'D' ELSE 'F' END AS grade, COUNT(*) FROM students GROUP BY grade;
+
+-- Fetch aggregate statistics grouped by department
+SELECT department, COUNT(*), ROUND(AVG(marks), 2), MAX(marks), MIN(marks) FROM students GROUP BY department;
+
+-- Retrieve the top 3 performing students overall
+SELECT name, department, marks FROM students ORDER BY marks DESC LIMIT 3;
+
+-- Rank departments based on the average marks of their students
+SELECT department, ROUND(AVG(marks), 2) AS avg_marks FROM students GROUP BY department ORDER BY avg_marks DESC;
+
+-- Award bonus marks to all students, capping individual marks at 100
+UPDATE students SET marks = LEAST(marks + %s, 100.00);
+
+-- Extract details of students who scored strictly above the overall average score
+SELECT name, department, marks, enrolled_at FROM students WHERE marks > (SELECT AVG(marks) FROM students);
+
+-- List all registered user accounts without revealing their password hashes
+SELECT id, username, role, is_active, created_at FROM users;
+
+-- Toggle a user's account between active and inactive status
+UPDATE users SET is_active = NOT is_active WHERE id = %s;
+
+-- Retrieve the latest 20 audit entries with username information for the admin dashboard
+SELECT a.id, u.username, a.action, a.details, a.timestamp FROM audit_log a LEFT JOIN users u ON a.user_id = u.id ORDER BY a.timestamp DESC LIMIT 20;
